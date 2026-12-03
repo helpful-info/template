@@ -3,6 +3,10 @@ env:
   # FEATURES:
   # ###########################################################################
   #
+  # (Optional) The full public URL that the HIA-instance will use (Should start with `https://`)
+  #  - Only necessary to set when you want to override the (GitHub Pages) default URL.
+  HIA_PUBLIC_URL: ''
+  #
   # For offline support: (set to 'true' / 'false')
   NG_USE_SERVICE_WORKER: 'true'
   #
@@ -148,54 +152,25 @@ jobs:
           echo "::error file=.github/workflows/deploy-github-pages.yml::Please change the ENV configuration to real-world values" && exit 1
 
       - name: Checkout
-        uses: actions/checkout@v6
-
-      - name: Set up Node.js version
-        uses: actions/setup-node@v6
-        with:
-          node-version-file: 'package.json'
-          cache-dependency-path: 'package.json'
-          cache: 'npm'
-
-      - name: Install local
-        run: 'npm install --no-save'
-
-      - name: Set-up helpful-information
-        run: 'mv node_modules/helpful-information ./'
-
-      - name: Install helpful-information
-        working-directory: 'helpful-information'
-        run: 'npm ci --no-fund --no-audit'
-        env:
-          HUSKY: 0
+        uses: actions/checkout@v7
 
       - name: Build
-        working-directory: 'helpful-information'
-        # NOTE: When the instance will be run on a custom (sub-)domain, remove the `--base-href`-flag+value.
-        run: 'npm run build:production -- --output-path=../www --base-href=/${GITHUB_REPOSITORY#*/}/'
+        uses: helpful-info/build@main
         env:
-          # See all variables: https://github.com/rodekruis/helpful-information/blob/main/.env.example
-          NG_PRODUCTION: 'true'
-          GOOGLE_SHEETS_API_KEY: ${{ secrets.GOOGLE_SHEETS_API_KEY }}
-          GOOGLE_SHEETS_API_URL: 'https://sheets.googleapis.com/v4/spreadsheets'
-          SEARCH_API: 'https://hia-search.azurewebsites.net/'
-
-      - name: Add generic files
-        run: 'cp -r ./public/. www/'
-
-      - name: Add 404.html
-        run: 'cp www/index.html www/404.html'
+          GOOGLE_SHEETS_API_KEY: '${{ secrets.GOOGLE_SHEETS_API_KEY }}'
+        with:
+          includePublicFiles: true
 
       - name: Setup GitHub Pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
         with:
           enablement: true
 
       - name: Upload artifact
-        uses: actions/upload-pages-artifact@v4
+        uses: actions/upload-pages-artifact@v5
         with:
           path: 'www'
 
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
